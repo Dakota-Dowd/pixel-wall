@@ -1,0 +1,871 @@
+:root {
+  color-scheme: dark;
+  --bg-app: #111318;
+  --bg-panel: #181b22;
+  --bg-elevated: #222631;
+  --border: #2c313f;
+  --text: #e6e9ef;
+  --text-muted: #939bb0;
+  --accent: #4c8dff;
+  --accent-hover: #659eff;
+  --danger: #d9534f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-app);
+  color: var(--text);
+  font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  user-select: none;
+  overflow: hidden;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Top Bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.topbar-left,
+.topbar-center,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #ff4d79, #4c8dff);
+}
+
+.env-badge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.env-badge.desktop {
+  color: #7ee787;
+  border-color: rgba(126, 231, 135, 0.35);
+  background: rgba(126, 231, 135, 0.08);
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+.inline-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+select {
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn {
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.btn.compact {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.btn:hover:not(:disabled) {
+  background: #2b303e;
+  border-color: #3f4659;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn.toggle.active {
+  background: rgba(76, 141, 255, 0.2);
+  border-color: var(--accent);
+  color: #a8c7ff;
+}
+
+.btn.danger {
+  color: #ff9c99;
+  border-color: rgba(217, 83, 79, 0.4);
+}
+
+.btn.danger:hover {
+  background: rgba(217, 83, 79, 0.18);
+}
+
+.icon-btn {
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: #2b303e;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zoom-label {
+  min-width: 36px;
+  text-align: center;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Main 4-Pane Workspace */
+.workspace {
+  display: grid;
+  grid-template-columns: 245px 156px 1fr 295px;
+  flex: 1;
+  min-height: 0;
+}
+
+.project-sidebar,
+.tool-rail,
+.inspector {
+  background: var(--bg-panel);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.project-sidebar {
+  border-right: 1px solid var(--border);
+}
+
+.tool-rail {
+  border-right: 1px solid var(--border);
+}
+
+.inspector {
+  border-left: 1px solid var(--border);
+}
+
+.panel-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+/* Project Bible Sidebar */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.empty-project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed var(--border);
+}
+
+.empty-project-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.empty-project-copy,
+.empty-project-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.tree-actions-bar {
+  display: flex;
+  gap: 6px;
+}
+
+.tree-actions-bar .btn {
+  flex: 1;
+}
+
+.inline-create-form {
+  display: flex;
+  gap: 4px;
+}
+
+.inline-create-form input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-app);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  outline: none;
+}
+
+.tree-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 235px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.tree-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tree-row.selected {
+  background: rgba(76, 141, 255, 0.18);
+  color: #ffffff;
+}
+
+.tree-chevron {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  width: 14px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.tree-chevron.empty {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.folder-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-meta-pill,
+.folder-tile-pill {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.folder-tile-pill {
+  background: rgba(126, 231, 135, 0.14);
+  color: #7ee787;
+}
+
+.folder-sprites-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  flex: 1;
+  min-height: 0;
+}
+
+.sprite-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.sprite-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.sprite-item:hover {
+  border-color: #464e63;
+}
+
+.sprite-item.active {
+  border-color: var(--accent);
+  background: rgba(76, 141, 255, 0.16);
+}
+
+.sprite-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  image-rendering: pixelated;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.sprite-item-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sprite-item-name {
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sprite-item-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.empty-sprites-hint {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  padding: 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Tool Rail */
+.tool-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tool-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.tool-btn:hover {
+  border-color: #464e63;
+}
+
+.tool-btn.selected {
+  background: rgba(76, 141, 255, 0.18);
+  border-color: var(--accent);
+}
+
+.tool-icon {
+  width: 18px;
+  text-align: center;
+}
+
+.tool-name {
+  flex: 1;
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.tool-btn kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+}
+
+.tool-spacer {
+  flex: 1;
+}
+
+.tips-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Canvas Stage */
+.canvas-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  overflow: auto;
+  padding: 20px;
+  background: radial-gradient(circle at center, #1b1f29 0%, #111318 100%);
+}
+
+.canvas-context-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(24, 27, 34, 0.9);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-muted);
+  max-width: 100%;
+}
+
+.banner-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.banner-pills span {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.banner-pills .lock-pill {
+  color: #f9c97a;
+  background: rgba(249, 201, 122, 0.12);
+}
+
+.banner-pills .tile-pill {
+  color: #7ee787;
+  background: rgba(126, 231, 135, 0.12);
+}
+
+.canvas-frame {
+  padding: 6px;
+  border-radius: 10px;
+  background: #0d0f13;
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.pixel-canvas {
+  display: block;
+  cursor: crosshair;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+
+/* Right Inspector & Folder Bible */
+.inspector-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.inspector-tab {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inspector-tab.active {
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-section:last-child {
+  border-bottom: none;
+}
+
+.panel-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.palette-select {
+  max-width: 145px;
+}
+
+.palette-lock-notice {
+  font-size: 11px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(249, 201, 122, 0.1);
+  border: 1px solid rgba(249, 201, 122, 0.3);
+  color: #f9c97a;
+}
+
+.preview-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 8px;
+  background: #101217;
+  border: 1px solid var(--border);
+}
+
+.preview-canvas {
+  width: 144px;
+  height: 144px;
+  image-rendering: pixelated;
+  border-radius: 4px;
+}
+
+.preview-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.active-color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.active-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+
+.active-color-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.hex-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.sub-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.swatch {
+  height: 28px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.06);
+}
+
+.swatch.selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.custom-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.custom-color-row input[type='color'] {
+  width: 36px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Folder Bible Inspector */
+.bible-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bible-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bible-muted {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.bible-breadcrumb {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bible-path-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  color: #a8c7ff;
+  word-break: break-all;
+}
+
+.bible-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.bible-section:last-child {
+  border-bottom: none;
+}
+
+.bible-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.bible-textarea {
+  width: 100%;
+  resize: vertical;
+  background: var(--bg-app);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  user-select: text;
+}
+
+.bible-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.bible-rule-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bible-rule-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.inherit-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.inherit-badge.local {
+  color: #a8c7ff;
+  background: rgba(76, 141, 255, 0.16);
+}
+
+.inherit-badge.inherited {
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.inherit-badge.default {
+  color: #9da5b8;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.bible-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.ai-context-box {
+  margin: 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #c3cde3;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+  user-select: text;
+}
+
+/* Status Bar */
+.statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 12px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11px;
+  flex-shrink: 0;
+}
