@@ -8,6 +8,12 @@ const {
   createSpriteFile,
   createDemoProject,
 } = require('./projectBible.cjs');
+const {
+  recordRecentSprite,
+  recordProjectFolder,
+  removeRecentEntry,
+  loadHomeState,
+} = require('./recentStore.cjs');
 
 let mainWindow = null;
 
@@ -83,9 +89,9 @@ function createWindow() {
     mainWindow.webContents.once('did-finish-load', async () => {
       try {
         const hasBridge = await mainWindow.webContents.executeJavaScript('Boolean(window.desktopAPI && window.desktopAPI.isElectron)');
-        const hasCanvas = await mainWindow.webContents.executeJavaScript('Boolean(document.querySelector(".pixel-canvas"))');
-        console.log('SMOKE_CHECK:', JSON.stringify({ hasBridge, hasCanvas, title: mainWindow.getTitle() }));
-        app.exit(hasBridge && hasCanvas ? 0 : 1);
+        const hasHome = await mainWindow.webContents.executeJavaScript('Boolean(document.querySelector(".home-page"))');
+        console.log('SMOKE_CHECK:', JSON.stringify({ hasBridge, hasHome, title: mainWindow.getTitle() }));
+        app.exit(hasBridge && hasHome ? 0 : 1);
       } catch (err) {
         console.error('SMOKE_CHECK_FAILED:', err);
         app.exit(1);
@@ -115,6 +121,7 @@ ipcMain.handle('project:open', async () => {
 
   const filePath = result.filePaths[0];
   const raw = await fs.readFile(filePath, 'utf8');
+  await recordRecentSprite(app, filePath);
   return {
     filePath,
     fileName: path.basename(filePath),
@@ -122,7 +129,7 @@ ipcMain.handle('project:open', async () => {
   };
 });
 
-ipcMain.handle('project:save', async (_event, { filePath, projectData }) => {
+ipcMain.handle('project:save', async (_event, { filePath, projectData, projectRoot }) => {
   let targetPath = filePath;
 
   if (!targetPath) {
@@ -139,6 +146,7 @@ ipcMain.handle('project:save', async (_event, { filePath, projectData }) => {
   }
 
   await fs.writeFile(targetPath, JSON.stringify(projectData, null, 2), 'utf8');
+  await recordRecentSprite(app, targetPath, projectRoot || null);
   return {
     filePath: targetPath,
     fileName: path.basename(targetPath),
@@ -179,6 +187,7 @@ ipcMain.handle('folder:open-dialog', async () => {
   }
 
   const rootPath = result.filePaths[0];
+  await recordProjectFolder(app, rootPath);
   return scanProjectTree(rootPath);
 });
 
@@ -193,6 +202,7 @@ ipcMain.handle('folder:create-demo', async () => {
   }
 
   const demoRoot = await createDemoProject(result.filePaths[0]);
+  await recordProjectFolder(app, demoRoot);
   return scanProjectTree(demoRoot);
 });
 
@@ -214,17 +224,35 @@ ipcMain.handle('folder:create-subfolder', async (_event, { rootPath, parentPath,
 
 ipcMain.handle('sprite:create-in-folder', async (_event, { rootPath, folderPath, name, effectiveSettings }) => {
   const created = await createSpriteFile(folderPath, name, effectiveSettings);
+  await recordRecentSprite(app, created.filePath, rootPath);
   const tree = await scanProjectTree(rootPath);
   return { ...created, tree };
 });
 
-ipcMain.handle('sprite:read-file', async (_event, filePath) => {
+ipcMain.handle('sprite:read-file', async (_event, filePath, projectRoot = null) => {
   const raw = await fs.readFile(filePath, 'utf8');
+  await recordRecentSprite(app, filePath, projectRoot);
   return {
     filePath,
     fileName: path.basename(filePath),
     data: JSON.parse(raw),
   };
+});
+
+// --- Homepage Persistence Handlers ---
+
+ipcMain.handle('home:get-state', async () => {
+  return loadHomeState(app);
+});
+
+ipcMain.handle('home:record-folder', async (_event, folderPath) => {
+  await recordProjectFolder(app, folderPath);
+  return loadHomeState(app);
+});
+
+ipcMain.handle('home:remove-item', async (_event, { path: targetPath, kind }) => {
+  await removeRecentEntry(app, targetPath, kind);
+  return loadHomeState(app);
 });
 
 app.whenReady().then(() => {

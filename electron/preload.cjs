@@ -18,7 +18,13 @@ contextBridge.exposeInMainWorld('desktopAPI', {
   saveFolderBible: (payload) => ipcRenderer.invoke('folder:save-bible', payload),
   createSubfolder: (payload) => ipcRenderer.invoke('folder:create-subfolder', payload),
   createSpriteInFolder: (payload) => ipcRenderer.invoke('sprite:create-in-folder', payload),
-  readSpriteFile: (filePath) => ipcRenderer.invoke('sprite:read-file', filePath),
+  readSpriteFile: (filePath, projectRoot = null) =>
+    ipcRenderer.invoke('sprite:read-file', filePath, projectRoot),
+
+  // Homepage recent art & folder explorer persistence
+  getHomeState: () => ipcRenderer.invoke('home:get-state'),
+  recordFolder: (folderPath) => ipcRenderer.invoke('home:record-folder', folderPath),
+  removeHomeItem: (payload) => ipcRenderer.invoke('home:remove-item', payload),
 
   onMenuAction: (callback) => {
     const listener = (_event, action) => callback(action);

@@ -118,7 +118,10 @@ async function scanDirectoryRecursive(
       folders.push(childNode);
     } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.pxl.json')) {
       const spritePath = path.join(dirPath, entry.name);
-      const spriteData = await readJsonSafe(spritePath);
+      const [spriteData, stat] = await Promise.all([
+        readJsonSafe(spritePath),
+        fs.stat(spritePath).catch(() => null),
+      ]);
       sprites.push({
         name: entry.name,
         path: spritePath,
@@ -126,6 +129,7 @@ async function scanDirectoryRecursive(
         gridSize: typeof spriteData?.gridSize === 'number' ? spriteData.gridSize : null,
         paletteId: spriteData?.paletteId || null,
         pixels: Array.isArray(spriteData?.pixels) ? spriteData.pixels : null,
+        mtimeMs: stat ? stat.mtimeMs : null,
       });
     }
   }

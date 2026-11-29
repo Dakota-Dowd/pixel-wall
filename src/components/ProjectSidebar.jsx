@@ -1,46 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-
-function SpriteThumbnail({ sprite }) {
-  const canvasRef = useRef(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const size = 28;
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, size, size);
-
-    // Subtle checkerboard
-    const check = 7;
-    for (let y = 0; y < size / check; y++) {
-      for (let x = 0; x < size / check; x++) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#1b1f28' : '#232834';
-        ctx.fillRect(x * check, y * check, check, check);
-      }
-    }
-
-    if (!sprite.pixels || !sprite.gridSize) return;
-    const scale = size / sprite.gridSize;
-    for (let y = 0; y < sprite.gridSize; y++) {
-      for (let x = 0; x < sprite.gridSize; x++) {
-        const color = sprite.pixels[y * sprite.gridSize + x];
-        if (!color) continue;
-        ctx.fillStyle = color;
-        ctx.fillRect(
-          Math.floor(x * scale),
-          Math.floor(y * scale),
-          Math.ceil(scale),
-          Math.ceil(scale)
-        );
-      }
-    }
-  }, [sprite]);
-
-  return <canvas ref={canvasRef} className="sprite-thumb" />;
-}
+import React, { useEffect, useState } from 'react';
+import PixelThumb from './PixelThumb.jsx';
 
 function FolderNodeItem({
   node,
@@ -276,7 +235,12 @@ export default function ProjectSidebar({
                       onClick={() => onSelectSprite(sprite)}
                       title={sprite.relativePath}
                     >
-                      <SpriteThumbnail sprite={sprite} />
+                      <PixelThumb
+                        pixels={sprite.pixels}
+                        gridSize={sprite.gridSize}
+                        size={28}
+                        className="sprite-thumb"
+                      />
                       <div className="sprite-item-info">
                         <span className="sprite-item-name">
                           {sprite.name.replace(/\.pxl\.json$/i, '')}

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import FolderBiblePanel from './components/FolderBiblePanel.jsx';
+import HomePage from './components/HomePage.jsx';
 import ProjectSidebar from './components/ProjectSidebar.jsx';
 import { GRID_SIZES, PALETTES } from './palettes.js';
 import { findFolderByPath, findParentFolderForSprite } from './utils/bibleContext.js';
@@ -38,6 +39,10 @@ function createEmptyGrid(size) {
 export default function App() {
   const desktopAPI = typeof window !== 'undefined' ? window.desktopAPI : null;
   const isElectron = Boolean(desktopAPI?.isElectron);
+
+  // View Mode & Homepage state
+  const [viewMode, setViewMode] = useState('home'); // 'home' | 'editor'
+  const [homeState, setHomeState] = useState({ recentSprites: [], projectFolders: [] });
 
   // Project Folder Art Bible state
   const [projectTree, setProjectTree] = useState(null);
@@ -109,6 +114,16 @@ export default function App() {
   const showToast = useCallback((msg) => {
     setStatusMessage(msg);
   }, []);
+
+  const refreshHomeState = useCallback(async () => {
+    if (!desktopAPI?.getHomeState) return;
+    const next = await desktopAPI.getHomeState();
+    if (next) setHomeState(next);
+  }, [desktopAPI]);
+
+  useEffect(() => {
+    refreshHomeState();
+  }, [refreshHomeState]);
 
   // Sync native OS window title
   useEffect(() => {
@@ -243,8 +258,10 @@ export default function App() {
     }
 
     loadSpriteIntoEditor(res);
+    setViewMode('editor');
+    refreshHomeState();
     showToast(`Opened ${openedName}`);
-  }, [desktopAPI, loadSpriteIntoEditor, showToast]);
+  }, [desktopAPI, loadSpriteIntoEditor, refreshHomeState, showToast]);
 
   const handleSaveProject = useCallback(
     async (forceSaveAs = false) => {
@@ -274,6 +291,7 @@ export default function App() {
       const res = await desktopAPI.saveProject({
         filePath: forceSaveAs ? null : filePath,
         projectData,
+        projectRoot: projectTree?.path || null,
       });
       if (!res) return false;
 
@@ -282,11 +300,12 @@ export default function App() {
       setIsDirty(false);
       showToast(`Saved ${res.fileName}`);
 
-      // Refresh folder thumbnails if a project folder is open
+      // Refresh folder thumbnails and recent list
       if (projectTree && desktopAPI.scanProjectFolder) {
         const refreshed = await desktopAPI.scanProjectFolder(projectTree.path);
         if (refreshed) setProjectTree(refreshed);
       }
+      refreshHomeState();
       return true;
     },
     [
@@ -298,6 +317,7 @@ export default function App() {
       paletteId,
       pixels,
       projectTree,
+      refreshHomeState,
       showToast,
     ]
   );
@@ -331,9 +351,11 @@ export default function App() {
     setProjectTree(tree);
     setSelectedFolderPath(tree.path);
     setInspectorTab('bible');
+    setViewMode('editor');
     applyFolderRulesToCanvas(tree.effectiveSettings);
+    refreshHomeState();
     showToast(`Opened project folder "${tree.name}"`);
-  }, [applyFolderRulesToCanvas, desktopAPI, showToast]);
+  }, [applyFolderRulesToCanvas, desktopAPI, refreshHomeState, showToast]);
 
   const handleCreateDemoProject = useCallback(async () => {
     if (!desktopAPI?.createDemoProject) return;
@@ -342,9 +364,11 @@ export default function App() {
     setProjectTree(tree);
     setSelectedFolderPath(tree.path);
     setInspectorTab('bible');
+    setViewMode('editor');
     applyFolderRulesToCanvas(tree.effectiveSettings);
+    refreshHomeState();
     showToast('Created "Hero Knight" sample Art Bible project!');
-  }, [applyFolderRulesToCanvas, desktopAPI, showToast]);
+  }, [applyFolderRulesToCanvas, desktopAPI, refreshHomeState, showToast]);
 
   const handleRefreshFolder = useCallback(async () => {
     if (!projectTree || !desktopAPI?.scanProjectFolder) return;
@@ -404,13 +428,15 @@ export default function App() {
       if (isDirty) {
         await handleSaveProject(false);
       }
-      const res = await desktopAPI.readSpriteFile(spriteItem.path);
+      const res = await desktopAPI.readSpriteFile(spriteItem.path, projectTree?.path || null);
       const parentFolder = findParentFolderForSprite(projectTree, spriteItem.path);
       loadSpriteIntoEditor(res, parentFolder?.effectiveSettings);
       setInspectorTab('sprite');
+      setViewMode('editor');
+      refreshHomeState();
       showToast(`Editing ${res.fileName}`);
     },
-    [desktopAPI, handleSaveProject, isDirty, loadSpriteIntoEditor, projectTree, showToast]
+    [desktopAPI, handleSaveProject, isDirty, loadSpriteIntoEditor, projectTree, refreshHomeState, showToast]
   );
 
   const handleCreateSpriteInFolder = useCallback(
@@ -429,6 +455,8 @@ export default function App() {
         setProjectTree(res.tree);
         loadSpriteIntoEditor(res, folderNode.effectiveSettings);
         setInspectorTab('sprite');
+        setViewMode('editor');
+        refreshHomeState();
         showToast(
           `Created ${res.fileName} (${folderNode.effectiveSettings.gridSize}×${folderNode.effectiveSettings.gridSize})`
         );
@@ -436,7 +464,89 @@ export default function App() {
         showToast(err.message || 'Could not create sprite');
       }
     },
-    [desktopAPI, handleSaveProject, isDirty, loadSpriteIntoEditor, projectTree, showToast]
+    [desktopAPI, handleSaveProject, isDirty, loadSpriteIntoEditor, projectTree, refreshHomeState, showToast]
+  );
+
+  // --- Homepage Navigation Handlers ---
+  const handleGoHome = useCallback(() => {
+    setViewMode('home');
+    refreshHomeState();
+  }, [refreshHomeState]);
+
+  const handleHomeNewCanvas = useCallback(() => {
+    handleNewCanvas(16);
+    setViewMode('editor');
+  }, [handleNewCanvas]);
+
+  const handleHomeOpenFolderInEditor = useCallback(
+    async (rootPath, targetFolderPath) => {
+      if (!desktopAPI?.scanProjectFolder) return;
+      const tree = await desktopAPI.scanProjectFolder(rootPath);
+      if (!tree) return;
+      if (desktopAPI.recordFolder) {
+        await desktopAPI.recordFolder(rootPath);
+      }
+      setProjectTree(tree);
+      setSelectedFolderPath(targetFolderPath || rootPath);
+      setInspectorTab('bible');
+      setViewMode('editor');
+      const targetNode = findFolderByPath(tree, targetFolderPath) || tree;
+      applyFolderRulesToCanvas(targetNode.effectiveSettings);
+      refreshHomeState();
+      showToast(`Opened "${targetNode.name}"`);
+    },
+    [applyFolderRulesToCanvas, desktopAPI, refreshHomeState, showToast]
+  );
+
+  const handleHomeOpenRecentSprite = useCallback(
+    async (spriteItem) => {
+      if (!desktopAPI?.readSpriteFile) return;
+      let loadedTree = null;
+      if (spriteItem.projectRoot && desktopAPI.scanProjectFolder) {
+        loadedTree = await desktopAPI.scanProjectFolder(spriteItem.projectRoot);
+        if (loadedTree) setProjectTree(loadedTree);
+      }
+      const res = await desktopAPI.readSpriteFile(spriteItem.path, spriteItem.projectRoot || null);
+      const parentFolder = loadedTree
+        ? findParentFolderForSprite(loadedTree, spriteItem.path)
+        : null;
+      loadSpriteIntoEditor(res, parentFolder?.effectiveSettings);
+      if (parentFolder) setSelectedFolderPath(parentFolder.path);
+      setInspectorTab('sprite');
+      setViewMode('editor');
+      refreshHomeState();
+      showToast(`Editing ${res.fileName}`);
+    },
+    [desktopAPI, loadSpriteIntoEditor, refreshHomeState, showToast]
+  );
+
+  const handleHomeOpenSpriteFromTree = useCallback(
+    async (rootPath, spriteItem) => {
+      if (!desktopAPI?.scanProjectFolder || !desktopAPI?.readSpriteFile) return;
+      const tree = await desktopAPI.scanProjectFolder(rootPath);
+      if (tree) setProjectTree(tree);
+      if (desktopAPI.recordFolder) {
+        await desktopAPI.recordFolder(rootPath);
+      }
+      const res = await desktopAPI.readSpriteFile(spriteItem.path, rootPath);
+      const parentFolder = tree ? findParentFolderForSprite(tree, spriteItem.path) : null;
+      loadSpriteIntoEditor(res, parentFolder?.effectiveSettings);
+      if (parentFolder) setSelectedFolderPath(parentFolder.path);
+      setInspectorTab('sprite');
+      setViewMode('editor');
+      refreshHomeState();
+      showToast(`Editing ${res.fileName}`);
+    },
+    [desktopAPI, loadSpriteIntoEditor, refreshHomeState, showToast]
+  );
+
+  const handleRemoveHomeItem = useCallback(
+    async (targetPath, kind) => {
+      if (!desktopAPI?.removeHomeItem) return;
+      const next = await desktopAPI.removeHomeItem({ path: targetPath, kind });
+      if (next) setHomeState(next);
+    },
+    [desktopAPI]
   );
 
   // Listen to native Electron OS menu actions
@@ -644,7 +754,7 @@ export default function App() {
       }
       ctx.restore();
     }
-  }, [cellSize, gridSize, hoverCoord, mirrorX, mirrorY, pixels, shapePreview, showGrid, tool]);
+  }, [cellSize, gridSize, hoverCoord, mirrorX, mirrorY, pixels, shapePreview, showGrid, tool, viewMode]);
 
   // Render live Sprite Preview (1x or 3x3 seamless tile grid when tilePreviewMode is enabled)
   useEffect(() => {
@@ -688,7 +798,7 @@ export default function App() {
         }
       }
     }
-  }, [gridSize, pixels, tilePreviewMode]);
+  }, [gridSize, inspectorTab, pixels, tilePreviewMode, viewMode]);
 
   const getCoordFromEvent = useCallback(
     (e) => {
@@ -873,97 +983,135 @@ export default function App() {
             </span>
           </div>
 
-          <div className="divider" />
-
-          <label className="inline-control">
-            <span>Grid</span>
-            <select
-              value={gridSize}
-              onChange={(e) => handleNewCanvas(Number(e.target.value))}
-              title="Reset standalone canvas to a new pixel grid size"
+          <div className="nav-pills">
+            <button
+              className={`nav-pill ${viewMode === 'home' ? 'active' : ''}`}
+              onClick={handleGoHome}
             >
-              {GRID_SIZES.map((s) => (
-                <option key={s} value={s}>
-                  {s}×{s}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <button className="btn" onClick={() => handleNewCanvas(gridSize)} title="New blank canvas">
-            New
-          </button>
-          <button className="btn" onClick={handleOpenProject} title="Open standalone .pxl.json sprite">
-            Open
-          </button>
-          <button className="btn" onClick={() => handleSaveProject(false)} title="Save sprite (Ctrl+S)">
-            Save{isDirty ? '*' : ''}
-          </button>
-        </div>
-
-        <div className="topbar-center">
-          <button className="btn" onClick={handleUndo} disabled={history.length === 0} title="Undo (Ctrl+Z)">
-            ↶ Undo
-          </button>
-          <button className="btn" onClick={handleRedo} disabled={future.length === 0} title="Redo (Ctrl+Y)">
-            ↷ Redo
-          </button>
-
-          <div className="divider" />
-
-          <button
-            className={`btn toggle ${mirrorX ? 'active' : ''}`}
-            onClick={() => setMirrorX((v) => !v)}
-            title="Mirror Horizontal (X)"
-          >
-            ⇆ Mirror X
-          </button>
-          <button
-            className={`btn toggle ${mirrorY ? 'active' : ''}`}
-            onClick={() => setMirrorY((v) => !v)}
-            title="Mirror Vertical (Y)"
-          >
-            ⇅ Mirror Y
-          </button>
-          <button
-            className={`btn toggle ${showGrid ? 'active' : ''}`}
-            onClick={() => setShowGrid((v) => !v)}
-            title="Toggle Pixel Grid"
-          >
-            # Grid
-          </button>
-        </div>
-
-        <div className="topbar-right">
-          <div className="zoom-group">
-            <button className="btn" onClick={() => handleZoom(-4)} title="Zoom Out ([)">
-              −
+              🏠 Home
             </button>
-            <span className="zoom-label">{cellSize}px</span>
-            <button className="btn" onClick={() => handleZoom(4)} title="Zoom In (])">
-              +
+            <button
+              className={`nav-pill ${viewMode === 'editor' ? 'active' : ''}`}
+              onClick={() => setViewMode('editor')}
+            >
+              🎨 Studio
             </button>
           </div>
 
-          <div className="divider" />
+          {viewMode === 'editor' && (
+            <>
+              <div className="divider" />
 
-          <label className="inline-control">
-            <span>Scale</span>
-            <select value={exportScale} onChange={(e) => setExportScale(Number(e.target.value))}>
-              <option value={1}>1×</option>
-              <option value={4}>4×</option>
-              <option value={8}>8×</option>
-              <option value={16}>16×</option>
-            </select>
-          </label>
-          <button className="btn primary" onClick={handleExportPng} title="Export crisp PNG (Ctrl+E)">
-            Export PNG
-          </button>
+              <label className="inline-control">
+                <span>Grid</span>
+                <select
+                  value={gridSize}
+                  onChange={(e) => handleNewCanvas(Number(e.target.value))}
+                  title="Reset standalone canvas to a new pixel grid size"
+                >
+                  {GRID_SIZES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}×{s}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button className="btn" onClick={() => handleNewCanvas(gridSize)} title="New blank canvas">
+                New
+              </button>
+              <button className="btn" onClick={handleOpenProject} title="Open standalone .pxl.json sprite">
+                Open
+              </button>
+              <button className="btn" onClick={() => handleSaveProject(false)} title="Save sprite (Ctrl+S)">
+                Save{isDirty ? '*' : ''}
+              </button>
+            </>
+          )}
         </div>
+
+        {viewMode === 'editor' && (
+          <>
+            <div className="topbar-center">
+              <button className="btn" onClick={handleUndo} disabled={history.length === 0} title="Undo (Ctrl+Z)">
+                ↶ Undo
+              </button>
+              <button className="btn" onClick={handleRedo} disabled={future.length === 0} title="Redo (Ctrl+Y)">
+                ↷ Redo
+              </button>
+
+              <div className="divider" />
+
+              <button
+                className={`btn toggle ${mirrorX ? 'active' : ''}`}
+                onClick={() => setMirrorX((v) => !v)}
+                title="Mirror Horizontal (X)"
+              >
+                ⇆ Mirror X
+              </button>
+              <button
+                className={`btn toggle ${mirrorY ? 'active' : ''}`}
+                onClick={() => setMirrorY((v) => !v)}
+                title="Mirror Vertical (Y)"
+              >
+                ⇅ Mirror Y
+              </button>
+              <button
+                className={`btn toggle ${showGrid ? 'active' : ''}`}
+                onClick={() => setShowGrid((v) => !v)}
+                title="Toggle Pixel Grid"
+              >
+                # Grid
+              </button>
+            </div>
+
+            <div className="topbar-right">
+              <div className="zoom-group">
+                <button className="btn" onClick={() => handleZoom(-4)} title="Zoom Out ([)">
+                  −
+                </button>
+                <span className="zoom-label">{cellSize}px</span>
+                <button className="btn" onClick={() => handleZoom(4)} title="Zoom In (])">
+                  +
+                </button>
+              </div>
+
+              <div className="divider" />
+
+              <label className="inline-control">
+                <span>Scale</span>
+                <select value={exportScale} onChange={(e) => setExportScale(Number(e.target.value))}>
+                  <option value={1}>1×</option>
+                  <option value={4}>4×</option>
+                  <option value={8}>8×</option>
+                  <option value={16}>16×</option>
+                </select>
+              </label>
+              <button className="btn primary" onClick={handleExportPng} title="Export crisp PNG (Ctrl+E)">
+                Export PNG
+              </button>
+            </div>
+          </>
+        )}
       </header>
 
-      {/* Main 4-Pane Workspace */}
-      <div className="workspace">
+      {viewMode === 'home' ? (
+        <HomePage
+          isElectron={isElectron}
+          homeState={homeState}
+          onNewCanvas={handleHomeNewCanvas}
+          onOpenFolderDialog={handleOpenProjectFolder}
+          onCreateDemoProject={handleCreateDemoProject}
+          onOpenStandaloneSprite={handleOpenProject}
+          onOpenRecentSprite={handleHomeOpenRecentSprite}
+          onOpenFolderInEditor={handleHomeOpenFolderInEditor}
+          onOpenSpriteFromTree={handleHomeOpenSpriteFromTree}
+          onRemoveHomeItem={handleRemoveHomeItem}
+          onRefreshHome={refreshHomeState}
+        />
+      ) : (
+        /* Main 4-Pane Workspace */
+        <div className="workspace">
         {/* Column 1: Project Folder Tree & Sprites */}
         <ProjectSidebar
           isElectron={isElectron}
@@ -1166,7 +1314,8 @@ export default function App() {
             />
           )}
         </aside>
-      </div>
+        </div>
+      )}
 
       {/* Bottom Status Bar */}
       <footer className="statusbar">
